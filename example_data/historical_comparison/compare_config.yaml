@@ -1,0 +1,4 @@
+# 历史对比分析配置文件
+scale_weight: 0.4
+talent_weight: 0.3
+cmi_weight: 0.3

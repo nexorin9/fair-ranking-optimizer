@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科室绩效公平可比排名系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+            color: white;
+            padding: 24px 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 32px;
+        }
+
+        .filter-bar {
+            background: white;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-bar label {
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .filter-bar select {
+            padding: 8px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            min-width: 160px;
+        }
+
+        .filter-bar select:focus {
+            outline: none;
+            border-color: #2c5282;
+            box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.1);
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #2c5282;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1a365d;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a365d;
+        }
+
+        .stat-card .value.positive {
+            color: #38a169;
+        }
+
+        .stat-card .value.negative {
+            color: #e53e3e;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a365d;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .table-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a365d;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f7fafc;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            color: #4a5568;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        tr.expanded {
+            background: #ebf8ff;
+        }
+
+        .rank-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .rank-change.up {
+            background: #c6f6d5;
+            color: #276749;
+        }
+
+        .rank-change.down {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .rank-change.same {
+            background: #e2e8f0;
+            color: #718096;
+        }
+
+        .benchmark-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: linear-gradient(135deg, #f6e05e 0%, #ecc94b 100%);
+            color: #744210;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .dept-row {
+            cursor: pointer;
+        }
+
+        .detail-panel {
+            display: none;
+            background: #ebf8ff;
+            padding: 20px;
+            border-bottom: 1px solid #bee3f8;
+        }
+
+        .detail-panel.show {
+            display: block;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-item .label {
+            font-size: 11px;
+            color: #718096;
+            margin-bottom: 4px;
+        }
+
+        .detail-item .value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c5282;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e2e8f0;
+            border-top-color: #2c5282;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 12px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        .hospital-info {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-left: auto;
+        }
+
+        .hospital-info span {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>科室绩效公平可比排名系统</h1>
+                <div class="subtitle">基于多因素修正模型的科室绩效标准化评分与排名分析</div>
+            </div>
+            <div class="hospital-info">
+                <span id="hospitalName">某医院</span>
+                <span>|</span>
+                <span id="deptCount">-</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="filter-bar">
+            <label>筛选科室：</label>
+            <select id="deptFilter">
+                <option value="">全部科室</option>
+            </select>
+            <button class="btn btn-primary" onclick="refreshData()">刷新数据</button>
+            <button class="btn btn-secondary" onclick="window.print()">打印报告</button>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="stats-cards" id="statsCards">
+            <div class="stat-card">
+                <div class="label">参与科室总数</div>
+                <div class="value" id="totalDepts">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">标杆科室（规模）</div>
+                <div class="value" id="benchmarkBeds">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">标杆科室（CMI）</div>
+                <div class="value" id="benchmarkCmi">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">标杆科室（人才）</div>
+                <div class="value" id="benchmarkStaff">-</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>排名变化气泡图</h3>
+                <div class="chart-container">
+                    <canvas id="bubbleChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 id="radarChartTitle">科室 vs 标杆对比</h3>
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div class="table-header">
+                <h3>公平排名明细表</h3>
+            </div>
+            <div class="table-wrapper">
+                <table id="rankingTable">
+                    <thead>
+                        <tr>
+                            <th>科室名称</th>
+                            <th>原始评分</th>
+                            <th>公平评分</th>
+                            <th>原始排名</th>
+                            <th>公平排名</th>
+                            <th>排名变化</th>
+                            <th>标杆标记</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                        <tr>
+                            <td colspan="7" class="loading">加载中...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="detailPanelContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let rankingData = null;
+        let bubbleChart = null;
+        let radarChart = null;
+        let selectedDept = null;
+
+        // 格式化数字
+        function formatNumber(num, decimals = 0) {
+            if (num === null || num === undefined) return '-';
+            return num.toLocaleString('zh-CN', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // 格式化百分比
+        function formatPercent(num) {
+            if (num === null || num === undefined) return '-';
+            return (num * 100).toFixed(1) + '%';
+        }
+
+        // 加载数据
+        async function loadRankingData() {
+            try {
+                const response = await fetch('/api/ranking');
+                if (!response.ok) {
+                    throw new Error('排名数据不存在，请先运行分析');
+                }
+                rankingData = await response.json();
+                renderAll();
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        // 显示错误
+        function showError(message) {
+            document.getElementById('errorContainer').innerHTML = `
+                <div class="error-message">
+                    ${message} - 请先通过 <code>POST /api/analyze</code> 触发分析
+                </div>
+            `;
+        }
+
+        // 渲染所有组件
+        function renderAll() {
+            if (!rankingData) return;
+
+            renderHeader();
+            renderStats();
+            renderFilter();
+            renderBubbleChart();
+            renderRankingTable();
+        }
+
+        // 渲染头部信息
+        function renderHeader() {
+            document.getElementById('hospitalName').textContent = rankingData.hospital_name || '某医院';
+            document.getElementById('deptCount').textContent = `${rankingData.total_departments} 个科室`;
+        }
+
+        // 渲染统计卡片
+        function renderStats() {
+            document.getElementById('totalDepts').textContent = rankingData.total_departments;
+
+            if (rankingData.benchmarks) {
+                document.getElementById('benchmarkBeds').textContent = rankingData.benchmarks.beds?.dept_name || '-';
+                document.getElementById('benchmarkCmi').textContent = rankingData.benchmarks.cmi?.dept_name || '-';
+                document.getElementById('benchmarkStaff').textContent = rankingData.benchmarks.senior_staff_ratio?.dept_name || '-';
+            }
+        }
+
+        // 渲染筛选器
+        function renderFilter() {
+            const select = document.getElementById('deptFilter');
+            select.innerHTML = '<option value="">全部科室</option>';
+
+            rankingData.departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.dept_name;
+                option.textContent = dept.dept_name;
+                select.appendChild(option);
+            });
+
+            select.onchange = (e) => {
+                selectedDept = e.target.value || null;
+                renderRankingTable();
+                updateRadarChart();
+            };
+        }
+
+        // 渲染气泡图
+        function renderBubbleChart() {
+            const ctx = document.getElementById('bubbleChart').getContext('2d');
+
+            if (bubbleChart) {
+                bubbleChart.destroy();
+            }
+
+            const departments = rankingData.departments;
+            const maxBeds = Math.max(...departments.map(d => d.beds));
+
+            const data = departments.map(dept => ({
+                x: dept.raw_rank,
+                y: dept.fair_rank,
+                r: Math.max(8, (dept.beds / maxBeds) * 35),
+                deptName: dept.dept_name,
+                beds: dept.beds,
+                rankChange: dept.rank_change,
+                rawScore: dept.raw_score,
+                fairScore: dept.fair_score
+            }));
+
+            bubbleChart = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [{
+                        label: '科室排名分布',
+                        data: data,
+                        backgroundColor: data.map(d => {
+                            if (d.rankChange > 0) return 'rgba(56, 161, 105, 0.6)';
+                            if (d.rankChange < 0) return 'rgba(229, 62, 62, 0.6)';
+                            return 'rgba(44, 82, 130, 0.6)';
+                        }),
+                        borderColor: data.map(d => {
+                            if (d.rankChange > 0) return 'rgba(56, 161, 105, 1)';
+                            if (d.rankChange < 0) return 'rgba(229, 62, 62, 1)';
+                            return 'rgba(44, 82, 130, 1)';
+                        }),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const d = context.raw;
+                                    return [
+                                        `${d.deptName}`,
+                                        `床位: ${d.beds}`,
+                                        `原始排名: ${d.x} → 公平排名: ${d.y}`,
+                                        `原始分: ${formatNumber(d.rawScore)}`,
+                                        `公平分: ${formatNumber(d.fairScore)}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '原始排名',
+                                font: { weight: 'bold' }
+                            },
+                            min: 0,
+                            max: rankingData.total_departments + 1,
+                            reverse: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '公平排名',
+                                font: { weight: 'bold' }
+                            },
+                            min: 0,
+                            max: rankingData.total_departments + 1,
+                            reverse: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新雷达图
+        function updateRadarChart() {
+            if (!selectedDept) {
+                renderRadarChartAll();
+            } else {
+                renderRadarChartSingle(selectedDept);
+            }
+        }
+
+        // 渲染所有科室对比雷达图
+        function renderRadarChartAll() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            document.getElementById('radarChartTitle').textContent = '各科室综合对比';
+
+            if (radarChart) {
+                radarChart.destroy();
+            }
+
+            const departments = rankingData.departments;
+            const labels = ['规模系数', '人才系数', 'CMI系数'];
+
+            // 计算各维度系数（标准化到0-1）
+            const maxBeds = Math.max(...departments.map(d => d.beds));
+            const maxRevenue = Math.max(...departments.map(d => d.total_revenue));
+            const maxSeniorRatio = Math.max(...departments.map(d => d.senior_staff_ratio));
+            const maxCmi = Math.max(...departments.map(d => d.cmi));
+
+            const datasets = departments.map((dept, i) => {
+                const colors = [
+                    'rgba(44, 82, 130, 0.6)',
+                    'rgba(56, 161, 105, 0.6)',
+                    'rgba(237, 137, 54, 0.6)',
+                    'rgba(128, 90, 213, 0.6)',
+                    'rgba(229, 62, 62, 0.6)',
+                    'rgba(49, 151, 149, 0.6)',
+                    'rgba(159, 122, 234, 0.6)',
+                    'rgba(246, 173, 85, 0.6)',
+                    'rgba(0, 184, 217, 0.6)',
+                    'rgba(128, 90, 213, 0.6)'
+                ];
+                return {
+                    label: dept.dept_name,
+                    data: [
+                        dept.beds / maxBeds,
+                        dept.senior_staff_ratio / maxSeniorRatio,
+                        dept.cmi / maxCmi
+                    ],
+                    backgroundColor: colors[i % colors.length].replace('0.6', '0.1'),
+                    borderColor: colors[i % colors.length],
+                    borderWidth: 2,
+                    pointBackgroundColor: colors[i % colors.length]
+                };
+            });
+
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { boxWidth: 12, padding: 8, font: { size: 11 } }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: { stepSize: 0.2 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染单个科室与标杆对比雷达图
+        function renderRadarChartSingle(deptName) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            document.getElementById('radarChartTitle').textContent = `${deptName} vs 标杆科室`;
+
+            if (radarChart) {
+                radarChart.destroy();
+            }
+
+            const dept = rankingData.departments.find(d => d.dept_name === deptName);
+            if (!dept) return;
+
+            // 计算各维度最优作为标杆
+            const maxBeds = Math.max(...rankingData.departments.map(d => d.beds));
+            const maxSeniorRatio = Math.max(...rankingData.departments.map(d => d.senior_staff_ratio));
+            const maxCmi = Math.max(...rankingData.departments.map(d => d.cmi));
+            const maxRevenue = Math.max(...rankingData.departments.map(d => d.total_revenue));
+            const minDrugRatio = Math.min(...rankingData.departments.map(d => d.drug_ratio));
+            const minAvgStay = Math.min(...rankingData.departments.map(d => d.avg_stay_days));
+
+            const labels = ['床位规模', '人才结构', 'CMI', '收入规模'];
+            const deptData = [
+                dept.beds / maxBeds,
+                dept.senior_staff_ratio / maxSeniorRatio,
+                dept.cmi / maxCmi,
+                dept.total_revenue / maxRevenue
+            ];
+
+            // 找各维度标杆科室
+            const benchmarkDepts = {
+                beds: rankingData.departments.find(d => d.beds === maxBeds),
+                senior: rankingData.departments.find(d => d.senior_staff_ratio === maxSeniorRatio),
+                cmi: rankingData.departments.find(d => d.cmi === maxCmi),
+                revenue: rankingData.departments.find(d => d.total_revenue === maxRevenue)
+            };
+
+            const benchmarkData = [
+                1.0,
+                benchmarkDepts.senior.senior_staff_ratio / maxSeniorRatio,
+                benchmarkDepts.cmi.cmi / maxCmi,
+                1.0
+            ];
+
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: dept.dept_name,
+                            data: deptData,
+                            backgroundColor: 'rgba(44, 82, 130, 0.2)',
+                            borderColor: 'rgba(44, 82, 130, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(44, 82, 130, 1)'
+                        },
+                        {
+                            label: '标杆科室',
+                            data: benchmarkData,
+                            backgroundColor: 'rgba(237, 137, 54, 0.2)',
+                            borderColor: 'rgba(237, 137, 54, 1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointBackgroundColor: 'rgba(237, 137, 54, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, padding: 12 }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: { stepSize: 0.2 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染排名表格
+        function renderRankingTable() {
+            const tbody = document.getElementById('rankingBody');
+            const detailContainer = document.getElementById('detailPanelContainer');
+
+            let departments = rankingData.departments;
+            if (selectedDept) {
+                departments = departments.filter(d => d.dept_name === selectedDept);
+            }
+
+            // 按公平排名排序
+            departments = [...departments].sort((a, b) => a.fair_rank - b.fair_rank);
+
+            tbody.innerHTML = departments.map(dept => {
+                const rankChangeClass = dept.rank_change > 0 ? 'up' : dept.rank_change < 0 ? 'down' : 'same';
+                const rankChangeText = dept.rank_change > 0 ? `↑ ${dept.rank_change}` :
+                                      dept.rank_change < 0 ? `↓ ${Math.abs(dept.rank_change)}` : '—';
+
+                return `
+                    <tr class="dept-row" onclick="toggleDetail('${dept.dept_name}')">
+                        <td><strong>${dept.dept_name}</strong></td>
+                        <td>${formatNumber(dept.raw_score)}</td>
+                        <td>${formatNumber(dept.fair_score)}</td>
+                        <td>${dept.raw_rank}</td>
+                        <td>${dept.fair_rank}</td>
+                        <td><span class="rank-change ${rankChangeClass}">${rankChangeText}</span></td>
+                        <td>${dept.is_benchmark ? '<span class="benchmark-badge">★ 标杆</span>' : ''}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="padding: 0; border: none;">
+                            <div class="detail-panel" id="detail-${dept.dept_name}">
+                                <div class="detail-grid">
+                                    <div class="detail-item">
+                                        <div class="label">床位数</div>
+                                        <div class="value">${dept.beds}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">高级职称占比</div>
+                                        <div class="value">${formatPercent(dept.senior_staff_ratio)}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">CMI</div>
+                                        <div class="value">${dept.cmi.toFixed(2)}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">总收入(万)</div>
+                                        <div class="value">${formatNumber(dept.total_revenue)}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">药占比</div>
+                                        <div class="value">${formatPercent(dept.drug_ratio)}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">平均住院日</div>
+                                        <div class="value">${dept.avg_stay_days}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">住院人次</div>
+                                        <div class="value">${formatNumber(dept.inpatient_count)}</div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="label">门诊人次</div>
+                                        <div class="value">${formatNumber(dept.outpatient_count)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 展开/收起详情
+        function toggleDetail(deptName) {
+            const panel = document.getElementById(`detail-${deptName}`);
+            const row = panel.parentElement.parentElement;
+
+            if (panel.classList.contains('show')) {
+                panel.classList.remove('show');
+                row.classList.remove('expanded');
+            } else {
+                // 关闭其他展开的详情
+                document.querySelectorAll('.detail-panel.show').forEach(p => {
+                    p.classList.remove('show');
+                    p.parentElement.parentElement.classList.remove('expanded');
+                });
+                panel.classList.add('show');
+                row.classList.add('expanded');
+
+                // 更新雷达图
+                selectedDept = deptName;
+                updateRadarChart();
+                document.getElementById('deptFilter').value = deptName;
+            }
+        }
+
+        // 刷新数据
+        async function refreshData() {
+            try {
+                const response = await fetch('/api/analyze', { method: 'POST' });
+                const result = await response.json();
+                if (result.success) {
+                    rankingData = result.data;
+                    renderAll();
+                } else {
+                    showError(result.error || '分析失败');
+                }
+            } catch (error) {
+                showError('刷新数据失败: ' + error.message);
+            }
+        }
+
+        // 页面加载时获取数据
+        document.addEventListener('DOMContentLoaded', loadRankingData);
+    </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科室绩效报告 - {{ dept_data.dept_name }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f5f7fa; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%); color: white; padding: 30px; border-radius: 8px; margin-bottom: 20px; }
+        .header h1 { font-size: 24px; margin-bottom: 10px; }
+        .header .subtitle { opacity: 0.9; font-size: 14px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .card h2 { font-size: 16px; color: #1a5276; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-bottom: 15px; }
+        .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .metric-item { background: #f8f9fa; padding: 15px; border-radius: 6px; }
+        .metric-label { font-size: 12px; color: #666; margin-bottom: 5px; }
+        .metric-value { font-size: 20px; font-weight: bold; color: #1a5276; }
+        .metric-bench { font-size: 12px; color: #27ae60; margin-top: 5px; }
+        .diff-positive { color: #27ae60; }
+        .diff-negative { color: #e74c3c; }
+        .rank-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .rank-up { background: #d4edda; color: #155724; }
+        .rank-down { background: #f8d7da; color: #721c24; }
+        .rank-same { background: #e2e3e5; color: #383d41; }
+        .chart-container { height: 300px; }
+        .footer { text-align: center; color: #666; font-size: 12px; margin-top: 20px; padding: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ dept_data.dept_name }} - 绩效报告</h1>
+            <div class="subtitle">{{ hospital_name }} | 生成时间: 2026年</div>
+        </div>
+
+        <div class="card">
+            <h2>综合排名</h2>
+            <div class="metric-grid">
+                <div class="metric-item">
+                    <div class="metric-label">原始排名</div>
+                    <div class="metric-value">第{{ dept_data.raw_rank }}名</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">公平排名</div>
+                    <div class="metric-value">第{{ dept_data.fair_rank }}名</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">排名变化</div>
+                    <div class="metric-value">
+                        {% if dept_data.rank_change > 0 %}
+                            <span class="rank-badge rank-up">↑ {{ dept_data.rank_change }}</span>
+                        {% elif dept_data.rank_change < 0 %}
+                            <span class="rank-badge rank-down">↓ {{ dept_data.rank_change }}</span>
+                        {% else %}
+                            <span class="rank-badge rank-same">→ 0</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">公平评分</div>
+                    <div class="metric-value">{{ "%.2f"|format(dept_data.fair_score) }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>与标杆科室对比</h2>
+            <div class="metric-grid">
+                {% for metric_key, metric_info in dept_data.metrics.items() %}
+                <div class="metric-item">
+                    <div class="metric-label">{{ metric_info.name }}</div>
+                    <div class="metric-value">{{ "%.2f"|format(metric_info.dept_value) }}</div>
+                    <div class="metric-bench">标杆: {{ "%.2f"|format(metric_info.bench_value) }} ({{ "%.1f"|format(metric_info.diff_pct) }}%)</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>指标雷达图</h2>
+            <div class="chart-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+
+        <div class="footer">
+            本报告由科室绩效公平可比排名系统自动生成
+        </div>
+    </div>
+
+    <script>
+        const deptData = {{ dept_data|tojson }};
+        const benchmarkData = {{ benchmark_data|tojson }};
+
+        const radarCtx = document.getElementById('radarChart').getContext('2d');
+        const metrics = Object.keys(deptData.metrics);
+
+        const deptValues = metrics.map(m => deptData.metrics[m].dept_value);
+        const benchValues = metrics.map(m => benchmarkData[m] ? benchmarkData[m].value : 0);
+
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: metrics.map(m => deptData.metrics[m].name),
+                datasets: [
+                    {
+                        label: deptData.dept_name,
+                        data: deptValues,
+                        borderColor: 'rgba(41, 128, 185, 1)',
+                        backgroundColor: 'rgba(41, 128, 185, 0.2)'
+                    },
+                    {
+                        label: '标杆科室',
+                        data: benchValues,
+                        borderColor: 'rgba(39, 174, 96, 1)',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

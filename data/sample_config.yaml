@@ -1,0 +1,29 @@
+# 科室绩效公平可比排名系统 - 示例自定义配置
+# 此配置用于对比测试不同权重对排名结果的影响
+
+# 评分权重配置（自定义权重方案）
+weights:
+  # 规模系数权重 - 示例配置降低规模影响，更看重人才和CMI
+  scale_weight: 0.25
+  # 人才结构系数权重 - 提高人才结构权重
+  talent_weight: 0.40
+  # CMI系数权重 - 提高CMI权重
+  cmi_weight: 0.35
+
+# 规模系数参数
+scale_min: 0.5
+scale_max: 1.5
+
+# 人才结构系数参数
+talent_min: 0.5
+talent_max: 1.5
+
+# CMI系数参数
+cmi_min: 0.5
+cmi_max: 1.5
+
+# 原始分字段名
+raw_score_field: total_revenue
+
+# 医院名称
+hospital_name: 某三甲医院

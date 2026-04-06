@@ -1,0 +1,4 @@
+dept_name,beds,senior_staff_ratio,cmi,total_revenue,drug_ratio,avg_stay_days,inpatient_count,outpatient_count,surgery_count
+消化内科,80,0.35,1.21,4500,0.28,8.5,3200,48000,850
+心内科,100,0.38,1.35,5800,0.25,7.2,4100,52000,620
+骨科,120,0.32,1.55,7200,0.20,10.5,3800,35000,2100

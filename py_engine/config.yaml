@@ -1,0 +1,29 @@
+# 科室绩效公平可比排名系统 - 默认配置
+# 配置文件用于定义多因素修正模型的权重和参数
+
+# 评分权重配置
+weights:
+  # 规模系数权重（床位规模对绩效的影响）
+  scale_weight: 0.4
+  # 人才结构系数权重（高级职称占比对绩效的影响）
+  talent_weight: 0.3
+  # CMI系数权重（病例组合指数对绩效的影响）
+  cmi_weight: 0.3
+
+# 规模系数参数（log化后tanh压缩范围）
+scale_min: 0.5
+scale_max: 1.5
+
+# 人才结构系数参数
+talent_min: 0.5
+talent_max: 1.5
+
+# CMI系数参数
+cmi_min: 0.5
+cmi_max: 1.5
+
+# 原始分字段名（用于计算公平评分的基础指标）
+raw_score_field: total_revenue
+
+# 医院名称（用于报告标题）
+hospital_name: 某医院
